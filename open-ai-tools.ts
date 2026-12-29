@@ -41,6 +41,7 @@ const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
     function: {
       name: "get_current_time",
       description: "Get the current local time for an IANA timezone.",
+      async: true,
       strict: true,
       parameters: {
         type: "object",
@@ -71,7 +72,7 @@ function getWeather({ location, unit }: WeatherArgs) {
   };
 }
 
-function getCurrentTime(timezone: string) {
+async function getCurrentTime(timezone: string) {
   try {
     const formatted = new Intl.DateTimeFormat("en-US", {
       timeZone: timezone,
@@ -84,7 +85,7 @@ function getCurrentTime(timezone: string) {
   }
 }
 
-function executeTool(name: string, rawArgs: string): string {
+async function executeTool(name: string, rawArgs: string): Promise<string> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawArgs);
@@ -105,7 +106,8 @@ function executeTool(name: string, rawArgs: string): string {
       if (typeof timezone !== "string") {
         return JSON.stringify({ error: "Invalid arguments for get_current_time" });
       }
-      return JSON.stringify(getCurrentTime(timezone));
+      // Await async tools before serializing their results for the model.
+      return JSON.stringify(await getCurrentTime(timezone));
     }
     default:
       return JSON.stringify({ error: `Unknown tool: ${name}` });
@@ -152,7 +154,7 @@ async function runWithTools(userPrompt: string): Promise<string> {
         continue;
       }
 
-      const result = executeTool(
+      const result = await executeTool(
         toolCall.function.name,
         toolCall.function.arguments
       );
