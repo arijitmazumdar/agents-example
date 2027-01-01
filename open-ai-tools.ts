@@ -41,7 +41,6 @@ const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
     function: {
       name: "get_current_time",
       description: "Get the current local time for an IANA timezone.",
-      async: true,
       strict: true,
       parameters: {
         type: "object",
